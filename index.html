@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wrestling Hopper</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            amber: '#f59e0b',
+                            amberLight: '#fbbf24',
+                            red: '#ef4444',
+                            dark: '#090d16',
+                            card: '#131b2c',
+                            surface: '#1c263b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f1f5f9;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem); }
+        .nav-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .glass-header {
+            background: rgba(9, 13, 22, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .glass-nav {
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1) opacity(0.6);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Login Overlay -->
+    <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#090d16]/95 backdrop-blur-md p-4">
+        <div class="bg-brand-card border border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-red-600 flex items-center justify-center text-slate-950 font-black">WH</div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-white">Wrestling <span class="text-amber-400">Hopper</span></h2>
+                    <p class="text-xs text-slate-400">Cloud-Login für PC &amp; Handy</p>
+                </div>
+            </div>
+            <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">E-Mail</label>
+                    <input id="auth-email" type="email" required value="bauer-christian85@gmx.de" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Passwort</label>
+                    <input id="auth-password" type="password" required placeholder="Dein Supabase-Passwort" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                </div>
+                <p id="auth-error" class="hidden text-xs text-red-400"></p>
+                <button type="submit" id="auth-submit" class="w-full bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-slate-950 font-extrabold text-sm py-3 rounded-xl transition">
+                    Einloggen &amp; synchronisieren
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 glass-header border-b border-slate-800/80">
+        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg font-extrabold tracking-tight leading-none text-white">Wrestling <span class="text-amber-400">Hopper</span></h1>
+                    <p id="sync-status" class="text-[11px] font-medium text-emerald-400 mt-0.5 truncate">Bereit</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <div id="header-action">
+                    <select id="year-filter" onchange="setYearFilter(this.value)" class="bg-slate-800/90 border border-slate-700 text-slate-100 text-xs font-semibold rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        <option value="all">Alle Jahre</option>
+                    </select>
+                </div>
+                <button type="button" onclick="syncNow()" title="Jetzt synchronisieren" class="bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-amber-400 text-xs font-bold rounded-xl px-2.5 py-2 transition">
+                    ↻
+                </button>
+                <button type="button" onclick="handleLogout()" title="Ausloggen" class="bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold rounded-xl px-2.5 py-2 transition">
+                    Exit
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-3xl mx-auto px-4 pt-5 pb-safe">
+
+        <!-- TAB 1: DASHBOARD / STATS -->
+        <section id="view-dashboard" class="space-y-5 animate-fade-in">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-16 h-16 bg-amber-500/10 rounded-full blur-xl"></div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Shows gesamt</p>
+                    <p id="kpi-total-shows" class="text-3xl font-black text-white mt-1">0</p>
+                    <p id="kpi-this-year" class="text-xs text-amber-400 font-medium mt-1">0 dieses Jahr</p>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-16 h-16 bg-blue-500/10 rounded-full blur-xl"></div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Länder</p>
+                    <p id="kpi-countries" class="text-3xl font-black text-white mt-1">0</p>
+                    <p id="kpi-cities" class="text-xs text-slate-400 font-medium mt-1">0 Städte</p>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl"></div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Kilometer</p>
+                    <p id="kpi-km" class="text-2xl sm:text-3xl font-black text-white mt-1">0</p>
+                    <p class="text-xs text-emerald-400 font-medium mt-1">Hin &amp; Rückweg</p>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-16 h-16 bg-red-500/10 rounded-full blur-xl"></div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Ticketkosten</p>
+                    <p id="kpi-tickets" class="text-2xl sm:text-3xl font-black text-white mt-1">0 €</p>
+                    <p id="kpi-ticket-avg" class="text-xs text-slate-400 font-medium mt-1">Ø 0 € / Show</p>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 col-span-2 sm:col-span-2 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Ø Rating</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span id="kpi-rating" class="text-3xl font-black text-amber-400">0.0</span>
+                            <div id="kpi-rating-stars" class="flex text-amber-400 text-sm"></div>
+                        </div>
+                        <p id="kpi-venues" class="text-xs text-slate-400 font-medium mt-1">0 verschiedene Hallen</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold">
+                            🍺 Top Bier-Index
+                        </span>
+                        <p id="kpi-beer-badge" class="text-xs text-slate-400 mt-2">–</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-sm">👥</span>
+                            Zuschauerschnitt
+                        </h3>
+                        <span id="stat-att-count" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0 Datenpunkte</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="stat-att-avg" class="text-3xl font-black text-white">–</span>
+                        <span class="text-xs text-slate-400">Ø geschätzte Fans</span>
+                    </div>
+                    <div id="stat-att-range" class="mt-3 pt-3 border-t border-slate-800/80 flex justify-between text-xs text-slate-400">
+                        <span>Min: –</span>
+                        <span>Max: –</span>
+                    </div>
+                </div>
+
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm">🍺</span>
+                            Bierpreis-Check
+                        </h3>
+                        <span id="stat-beer-count" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0 Datenpunkte</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="stat-beer-avg" class="text-3xl font-black text-amber-400">–</span>
+                        <span class="text-xs text-slate-400">Ø pro Bier</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-1.5 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="text-emerald-400 font-medium">Günstigstes:</span>
+                            <span id="stat-beer-min" class="text-slate-300 font-semibold truncate max-w-[180px]">–</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-red-400 font-medium">Teuerstes:</span>
+                            <span id="stat-beer-max" class="text-slate-300 font-semibold truncate max-w-[180px]">–</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <h3 class="text-sm font-bold text-white mb-3">🏆 Top Promotions</h3>
+                    <div id="rank-promotions" class="space-y-3"></div>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <h3 class="text-sm font-bold text-white mb-3">🏟️ Hallen &amp; Städte</h3>
+                    <div id="rank-venues" class="space-y-3"></div>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <h3 class="text-sm font-bold text-white mb-3">🤼 Meistgesehene Wrestler</h3>
+                    <div id="rank-wrestlers" class="space-y-2.5"></div>
+                </div>
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4">
+                    <h3 class="text-sm font-bold text-white mb-3">🔥 Matcharten</h3>
+                    <div id="rank-matchtypes" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: SHOWS -->
+        <section id="view-shows" class="hidden space-y-4 animate-fade-in">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                    </svg>
+                    <input type="text" id="search-input" oninput="renderShows()" placeholder="Show, Halle, Stadt oder Wrestler suchen..." class="w-full bg-brand-card border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                </div>
+                <select id="filter-promotion" onchange="renderShows()" class="bg-brand-card border border-slate-800 text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                    <option value="all">Alle Promotions</option>
+                </select>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span id="shows-count-label">0 Shows gefunden</span>
+                <span>Neueste zuerst</span>
+            </div>
+            <div id="shows-list" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB 3: + EINTRAGEN -->
+        <section id="view-add" class="hidden animate-fade-in">
+            <form id="show-form" onsubmit="saveShow(event)" class="space-y-5">
+                <input type="hidden" id="edit-id" value="">
+
+                <div class="flex items-center justify-between">
+                    <h2 id="form-title" class="text-xl font-extrabold text-white">Neue Show eintragen</h2>
+                    <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs font-semibold text-slate-400 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800">
+                        Abbrechen
+                    </button>
+                </div>
+
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 space-y-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">1. Basis-Infos</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Datum *</label>
+                            <input type="date" id="f-date" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-300">Promotion *</label>
+                                <button type="button" onclick="toggleNewPromotionInput()" class="text-[11px] font-bold text-amber-400 hover:text-amber-300">+ Neue Promotion</button>
+                            </div>
+                            <select id="f-promotion" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50"></select>
+                            <div id="new-promo-box" class="hidden mt-2 flex gap-2">
+                                <input type="text" id="new-promo-input" placeholder="Name der Promotion..." class="flex-1 bg-slate-950 border border-amber-500/50 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                                <button type="button" onclick="addNewPromotion()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl">Speichern</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Show-Name / Event *</label>
+                        <input type="text" id="f-name" required placeholder="z. B. Unlimited Wrestling: Night of Destiny" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                    </div>
+                </div>
+
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 space-y-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Ort, Reise &amp; Kosten</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Halle / Venue *</label>
+                            <input type="text" id="f-venue" required placeholder="z. B. The Factory" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Stadt *</label>
+                            <input type="text" id="f-city" required placeholder="z. B. Magdeburg" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Land *</label>
+                            <input type="text" id="f-country" required value="Deutschland" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kilometer (Hin+Rück)</label>
+                            <input type="number" id="f-km" min="0" step="1" placeholder="300" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ticketpreis (€)</label>
+                            <input type="number" id="f-ticket" min="0" step="0.01" placeholder="25.00" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">🍺 Bierpreis (€)</label>
+                            <input type="number" id="f-beer" min="0" step="0.01" placeholder="4.50" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">👥 Gesch. Zuschauer</label>
+                            <input type="number" id="f-attendance" min="0" step="1" placeholder="450" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Mitfahrer</label>
+                            <input type="text" id="f-companions" placeholder="z. B. Max, Lukas" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-4 space-y-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Wrestling-Details &amp; Extras</h3>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Rating</label>
+                        <div id="star-picker" class="flex items-center gap-2"></div>
+                        <input type="hidden" id="f-rating" value="4">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Match of the Night</label>
+                        <input type="text" id="f-motn" placeholder="z. B. Bobby Gunns vs. Peter Tihanyi" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Matcharten (auswählen)</label>
+                        <div id="matchtype-chips" class="flex flex-wrap gap-2"></div>
+                        <div class="mt-2.5 flex gap-2">
+                            <input type="text" id="custom-matchtype-input" placeholder="Eigene Matchart hinzufügen..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                            <button type="button" onclick="addCustomMatchType()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold text-xs px-3 py-2 rounded-xl border border-slate-700">+ Add</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gesehene Wrestler (Komma-getrennt)</label>
+                        <input type="text" id="f-wrestlers" placeholder="z. B. Bobby Gunns, Peter Tihanyi, Rambo" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Notizen / Erinnerungen</label>
+                        <textarea id="f-notes" rows="3" placeholder="Stimmung in der Halle, Merch gekauft, Rückfahrt..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-slate-950 font-extrabold text-sm py-3.5 rounded-2xl shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
+                    <span id="submit-btn-text">Show speichern</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- TAB 4: BACKUP / SYNC -->
+        <section id="view-backup" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-brand-card border border-slate-800/90 rounded-2xl p-5">
+                <h2 class="text-lg font-extrabold text-white mb-1">Cloud-Sync &amp; Backup</h2>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Deine Shows liegen verschlüsselt in <code class="text-amber-400">Supabase</code> und zusätzlich als Offline-Cache im Browser. Ein JSON-Import lädt Shows sowohl lokal als auch in die Cloud.
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2 text-xs">
+                    <span id="backup-info-shows" class="px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 font-medium">0 Shows</span>
+                    <span id="backup-info-promos" class="px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 font-medium">0 Promotions</span>
+                    <span id="backup-info-queue" class="px-3 py-1.5 rounded-lg bg-slate-800/80 text-amber-300 font-medium">0 ausstehend</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" onclick="syncNow()" class="bg-brand-card hover:bg-brand-surface border border-amber-500/30 rounded-2xl p-4 text-left transition group">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">☁️</div>
+                    <h3 class="text-sm font-bold text-white">Jetzt mit Supabase syncen</h3>
+                    <p class="text-xs text-slate-400 mt-1">Sendet offene Änderungen &amp; lädt den aktuellen Stand.</p>
+                </button>
+
+                <button type="button" onclick="exportJSON()" class="bg-brand-card hover:bg-brand-surface border border-slate-800 rounded-2xl p-4 text-left transition group">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">💾</div>
+                    <h3 class="text-sm font-bold text-white">JSON Backup exportieren</h3>
+                    <p class="text-xs text-slate-400 mt-1">Lädt alle Shows &amp; Listen als Datei herunter.</p>
+                </button>
+
+                <label class="bg-brand-card hover:bg-brand-surface border border-slate-800 rounded-2xl p-4 text-left transition cursor-pointer group">
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">📂</div>
+                    <h3 class="text-sm font-bold text-white">JSON Backup importieren</h3>
+                    <p class="text-xs text-slate-400 mt-1">Stellt Daten wieder her &amp; macht Upsert in Supabase.</p>
+                    <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden">
+                </label>
+
+                <button type="button" onclick="exportCSV()" class="bg-brand-card hover:bg-brand-surface border border-slate-800 rounded-2xl p-4 text-left transition group">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">📊</div>
+                    <h3 class="text-sm font-bold text-white">CSV für Excel / Sheets</h3>
+                    <p class="text-xs text-slate-400 mt-1">Exportiert alle Shows als Tabelle (Semikolon-getrennt).</p>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Detail Modal -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-brand-card border border-slate-700/80 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 shadow-2xl animate-fade-in">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span id="detail-promo" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 mb-2"></span>
+                    <h2 id="detail-name" class="text-xl font-extrabold text-white leading-tight"></h2>
+                    <p id="detail-date" class="text-xs text-slate-400 mt-1"></p>
+                </div>
+                <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <div id="detail-content" class="space-y-4 text-sm"></div>
+            <div class="mt-6 pt-4 border-t border-slate-800 flex gap-2.5">
+                <button id="detail-edit-btn" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">Bearbeiten</button>
+                <button id="detail-delete-btn" class="px-4 bg-red-500/15 hover:bg-red-500/25 text-red-400 font-bold py-2.5 rounded-xl text-sm border border-red-500/20 transition">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-brand-card border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 id="confirm-title" class="text-base font-bold text-white"></h3>
+            <p id="confirm-text" class="text-xs text-slate-400 mt-2 leading-relaxed"></p>
+            <div class="mt-5 flex gap-2.5 justify-end">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">Abbrechen</button>
+                <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl bg-red-500 text-white text-xs font-bold hover:bg-red-400">Bestätigen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 border border-amber-500/40 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-slate-800/90 nav-safe">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-amber-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4v8H3v-8zm7-10h4v18h-4V3zm7 6h4v12h-4V9z"/></svg>
+                <span class="text-[10px] font-bold">Stats</span>
+            </button>
+            <button onclick="switchTab('shows')" data-tab="shows" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span class="text-[10px] font-semibold">Shows</span>
+            </button>
+            <button onclick="switchTab('add')" data-tab="add" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <div class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-red-500 text-slate-950 flex items-center justify-center shadow-md shadow-amber-500/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                </div>
+                <span class="text-[10px] font-semibold">Eintragen</span>
+            </button>
+            <button onclick="switchTab('backup')" data-tab="backup" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"/></svg>
+                <span class="text-[10px] font-semibold">Backup</span>
+            </button>
+        </div>
+    </nav>
+
+    <script type="module">
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+        const SUPABASE_URL = "https://nfseyqsyfpembpoyocbz.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_go6mptHyzowrWFhSDO4V3Q_kCRYD9ax";
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const STORAGE_SHOWS = "wrestling_hopper_shows_v1";
+        const STORAGE_PROMOS = "wrestling_hopper_promos_v1";
+        const STORAGE_MATCHTYPES = "wrestling_hopper_matchtypes_v1";
+        const STORAGE_QUEUE = "wrestling_hopper_queue_v1";
+
+        const DEFAULT_PROMOTIONS = [
+            "Unlimited Wrestling", "wXw", "GWF", "ERW", "VCV",
+            "Project Nova", "Dojo Wrestling Dresden", "OPW Wrestling"
+        ];
+        const DEFAULT_MATCH_TYPES = [
+            "Singles", "Tag Team", "Triple Threat", "Fatal 4-Way",
+            "Hardcore/No DQ", "Ladder", "Cage", "Rumble"
+        ];
+
+        let shows = [];
+        let promotions = [];
+        let matchTypesList = [];
+        let pendingQueue = { upserts: [], deletes: [] };
+        let selectedMatchTypes = new Set();
+        let activeYear = "all";
+        let currentUser = null;
+        let confirmCallback = null;
+
+        function setSyncStatus(text, tone = "ok") {
+            const el = document.getElementById("sync-status");
+            el.textContent = text;
+            el.className = "text-[11px] font-medium mt-0.5 truncate " + (
+                tone === "err" ? "text-red-400" : tone === "warn" ? "text-amber-400" : "text-emerald-400"
+            );
+        }
+
+        function loadCache() {
+            try {
+                shows = JSON.parse(localStorage.getItem(STORAGE_SHOWS) || "[]");
+                promotions = JSON.parse(localStorage.getItem(STORAGE_PROMOS) || "null") || [...DEFAULT_PROMOTIONS];
+                matchTypesList = JSON.parse(localStorage.getItem(STORAGE_MATCHTYPES) || "null") || [...DEFAULT_MATCH_TYPES];
+                pendingQueue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || "null") || { upserts: [], deletes: [] };
+            } catch {
+                shows = [];
+                promotions = [...DEFAULT_PROMOTIONS];
+                matchTypesList = [...DEFAULT_MATCH_TYPES];
+                pendingQueue = { upserts: [], deletes: [] };
+            }
+        }
+
+        function saveCache() {
+            localStorage.setItem(STORAGE_SHOWS, JSON.stringify(shows));
+            localStorage.setItem(STORAGE_PROMOS, JSON.stringify(promotions));
+            localStorage.setItem(STORAGE_MATCHTYPES, JSON.stringify(matchTypesList));
+            localStorage.setItem(STORAGE_QUEUE, JSON.stringify(pendingQueue));
+        }
+
+        function mapShowToDb(s, userId) {
+            return {
+                id: s.id,
+                benutzer_id: userId,
+                datum: s.date,
+                promotion: s.promotion,
+                show_name: s.name ?? null,
+                halle: s.venue ?? null,
+                stadt: s.city ?? null,
+                land: s.country ?? "Deutschland",
+                kilometer: s.km !== "" && s.km != null ? Number(s.km) : null,
+                ticketpreis: s.ticket !== "" && s.ticket != null ? Number(s.ticket) : null,
+                bierpreis: s.beer !== "" && s.beer != null ? Number(s.beer) : null,
+                zuschauer_schaetzung: s.attendance !== "" && s.attendance != null ? Number(s.attendance) : null,
+                mitfahrer: s.companions || null,
+                bewertung: s.rating != null ? Number(s.rating) : null,
+                highlight_match: s.motn || null,
+                wrestler: Array.isArray(s.wrestlers) ? s.wrestlers : [],
+                notizen: s.notes || null
+            };
+        }
+
+        function mapDbToShow(r) {
+            const wrestlers = Array.isArray(r.wrestler) ? r.wrestler : [];
+            return {
+                id: r.id,
+                date: r.datum || "",
+                promotion: r.promotion || "",
+                name: r.show_name || r.promotion || "Show",
+                venue: r.halle || "",
+                city: r.stadt || "",
+                country: r.land || "Deutschland",
+                km: r.kilometer ?? 0,
+                ticket: r.ticketpreis ?? 0,
+                beer: r.bierpreis ?? "",
+                attendance: r.zuschauer_schaetzung ?? "",
+                companions: r.mitfahrer || "",
+                rating: r.bewertung ?? 4,
+                motn: r.highlight_match || "",
+                matchTypes: [],
+                wrestlers,
+                notes: r.notizen || ""
+            };
+        }
+
+        async function flushQueueAndPull() {
+            if (!currentUser) return;
+            setSyncStatus("Synchronisiere...", "warn");
+
+            try {
+                if (pendingQueue.deletes.length) {
+                    const { error } = await supabase
+                        .from("shows")
+                        .delete()
+                        .in("id", pendingQueue.deletes)
+                        .eq("benutzer_id", currentUser.id);
+                    if (error) throw error;
+                    pendingQueue.deletes = [];
+                }
+
+                if (pendingQueue.upserts.length) {
+                    const rows = pendingQueue.upserts.map(s => mapShowToDb(s, currentUser.id));
+                    const { error } = await supabase.from("shows").upsert(rows, { onConflict: "id" });
+                    if (error) throw error;
+                    pendingQueue.upserts = [];
+                }
+
+                const { data, error } = await supabase
+                    .from("shows")
+                    .select("*")
+                    .order("datum", { ascending: false });
+                if (error) throw error;
+
+                shows = (data || []).map(mapDbToShow);
+                shows.forEach(s => {
+                    if (s.promotion && !promotions.includes(s.promotion)) promotions.push(s.promotion);
+                });
+                saveCache();
+                renderAll();
+                setSyncStatus(`Cloud synced (${shows.length})`, "ok");
+            } catch (err) {
+                console.error(err);
+                saveCache();
+                setSyncStatus("Offline / Queue aktiv", "warn");
+            }
+        }
+
+        window.handleLogin = async function(e) {
+            e.preventDefault();
+            const errEl = document.getElementById("auth-error");
+            const btn = document.getElementById("auth-submit");
+            errEl.classList.add("hidden");
+            btn.disabled = true;
+
+            const email = document.getElementById("auth-email").value.trim();
+            const password = document.getElementById("auth-password").value;
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+            btn.disabled = false;
+            if (error) {
+                errEl.textContent = "Login fehlgeschlagen: " + error.message;
+                errEl.classList.remove("hidden");
+                return;
+            }
+            currentUser = data.user;
+            document.getElementById("auth-gate").classList.add("hidden");
+            await flushQueueAndPull();
+        };
+
+        window.handleLogout = async function() {
+            await supabase.auth.signOut();
+            currentUser = null;
+            document.getElementById("auth-gate").classList.remove("hidden");
+            setSyncStatus("Ausgeloggt", "warn");
+        };
+
+        window.syncNow = async function() {
+            if (!currentUser) {
+                document.getElementById("auth-gate").classList.remove("hidden");
+                return;
+            }
+            await flushQueueAndPull();
+            showToast("Sync abgeschlossen");
+        };
+
+        // UI & App Functions
+        window.switchTab = function(tab) {
+            ["dashboard", "shows", "add", "backup"].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+            });
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                btn.classList.toggle("text-amber-400", isActive);
+                btn.classList.toggle("text-slate-400", !isActive);
+                btn.querySelector("span").classList.toggle("font-bold", isActive);
+            });
+            document.getElementById("header-action").style.visibility =
+                (tab === "dashboard" || tab === "shows") ? "visible" : "hidden";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        function populateYearFilter() {
+            const select = document.getElementById("year-filter");
+            const years = [...new Set(shows.map(s => (s.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) => b - a);
+            const currentVal = select.value || activeYear;
+            select.innerHTML = `<option value="all">Alle Jahre</option>` + years.map(y => `<option value="${y}">${y}</option>`).join("");
+            activeYear = (years.includes(currentVal) || currentVal === "all") ? currentVal : "all";
+            select.value = activeYear;
+        }
+
+        window.setYearFilter = function(year) {
+            activeYear = year;
+            renderDashboard();
+            renderShows();
+        };
+
+        function getFilteredShowsByYear() {
+            if (activeYear === "all") return shows;
+            return shows.filter(s => (s.date || "").startsWith(activeYear));
+        }
+
+        function populatePromotionDropdowns() {
+            const formSel = document.getElementById("f-promotion");
+            const filterSel = document.getElementById("filter-promotion");
+            const sorted = [...new Set(promotions)].sort((a, b) => a.localeCompare(b, "de"));
+            const prevForm = formSel.value;
+            const prevFilter = filterSel.value;
+            formSel.innerHTML = sorted.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+            filterSel.innerHTML = `<option value="all">Alle Promotions</option>` + sorted.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+            if (sorted.includes(prevForm)) formSel.value = prevForm;
+            if (sorted.includes(prevFilter) || prevFilter === "all") filterSel.value = prevFilter;
+        }
+
+        window.toggleNewPromotionInput = function() {
+            const box = document.getElementById("new-promo-box");
+            box.classList.toggle("hidden");
+            if (!box.classList.contains("hidden")) document.getElementById("new-promo-input").focus();
+        };
+
+        window.addNewPromotion = function() {
+            const input = document.getElementById("new-promo-input");
+            const val = input.value.trim();
+            if (!val) return;
+            if (!promotions.some(p => p.toLowerCase() === val.toLowerCase())) {
+                promotions.push(val);
+                saveCache();
+            }
+            populatePromotionDropdowns();
+            document.getElementById("f-promotion").value = promotions.find(p => p.toLowerCase() === val.toLowerCase());
+            input.value = "";
+            document.getElementById("new-promo-box").classList.add("hidden");
+            renderBackupInfo();
+            showToast(`Promotion „${val}“ hinzugefügt`);
+        };
+
+        window.renderStarPicker = function(value) {
+            document.getElementById("f-rating").value = value;
+            document.getElementById("star-picker").innerHTML = [1, 2, 3, 4, 5].map(n => `
+                <button type="button" onclick="renderStarPicker(${n})" class="text-3xl transition transform active:scale-90 ${n <= value ? "text-amber-400" : "text-slate-700 hover:text-slate-500"}">★</button>
+            `).join("") + `<span class="ml-2 text-xs font-semibold text-slate-400">${value} / 5 Sterne</span>`;
+        };
+
+        function renderMatchTypeChips() {
+            document.getElementById("matchtype-chips").innerHTML = matchTypesList.map(mt => {
+                const active = selectedMatchTypes.has(mt);
+                return `<button type="button" onclick="toggleMatchType('${escapeAttr(mt)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    active ? "bg-amber-500/20 border-amber-400 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                }">${escapeHtml(mt)}</button>`;
+            }).join("");
+        }
+
+        window.toggleMatchType = function(mt) {
+            if (selectedMatchTypes.has(mt)) selectedMatchTypes.delete(mt);
+            else selectedMatchTypes.add(mt);
+            renderMatchTypeChips();
+        };
+
+        window.addCustomMatchType = function() {
+            const input = document.getElementById("custom-matchtype-input");
+            const val = input.value.trim();
+            if (!val) return;
+            if (!matchTypesList.includes(val)) {
+                matchTypesList.push(val);
+                saveCache();
+            }
+            selectedMatchTypes.add(val);
+            input.value = "";
+            renderMatchTypeChips();
+        };
+
+        function renderDashboard() {
+            const list = getFilteredShowsByYear();
+            const currentYearStr = new Date().getFullYear().toString();
+            const thisYearCount = shows.filter(s => (s.date || "").startsWith(currentYearStr)).length;
+
+            document.getElementById("kpi-total-shows").textContent = list.length;
+            document.getElementById("kpi-this-year").textContent = activeYear === "all" ? `${thisYearCount} in ${currentYearStr}` : `Filter: ${activeYear}`;
+
+            const countries = new Set(list.map(s => (s.country || "").trim()).filter(Boolean));
+            const cities = new Set(list.map(s => (s.city || "").trim()).filter(Boolean));
+            const venues = new Set(list.map(s => (s.venue || "").trim()).filter(Boolean));
+            document.getElementById("kpi-countries").textContent = countries.size;
+            document.getElementById("kpi-cities").textContent = `${cities.size} Städte`;
+            document.getElementById("kpi-venues").textContent = `${venues.size} verschiedene Hallen`;
+
+            const totalKm = list.reduce((sum, s) => sum + (Number(s.km) || 0), 0);
+            document.getElementById("kpi-km").textContent = totalKm.toLocaleString("de-DE");
+
+            const ticketShows = list.filter(s => s.ticket !== "" && s.ticket !== null && !isNaN(s.ticket));
+            const totalTickets = ticketShows.reduce((sum, s) => sum + Number(s.ticket), 0);
+            const avgTicket = ticketShows.length ? totalTickets / ticketShows.length : 0;
+            document.getElementById("kpi-tickets").textContent = `${totalTickets.toFixed(0)} €`;
+            document.getElementById("kpi-ticket-avg").textContent = `Ø ${avgTicket.toFixed(2).replace(".", ",")} € / Show`;
+
+            const avgRating = list.length ? list.reduce((sum, s) => sum + (Number(s.rating) || 0), 0) / list.length : 0;
+            document.getElementById("kpi-rating").textContent = avgRating.toFixed(1);
+            const fullStars = Math.round(avgRating);
+            document.getElementById("kpi-rating-stars").textContent = "★".repeat(fullStars) + "☆".repeat(5 - fullStars);
+
+            const attShows = list.filter(s => Number(s.attendance) > 0);
+            document.getElementById("stat-att-count").textContent = `${attShows.length} Datenpunkte`;
+            if (attShows.length) {
+                const nums = attShows.map(s => Number(s.attendance));
+                const avgAtt = Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+                document.getElementById("stat-att-avg").textContent = `~${avgAtt.toLocaleString("de-DE")}`;
+                document.getElementById("stat-att-range").innerHTML = `<span>Min: ${Math.min(...nums).toLocaleString("de-DE")}</span><span>Max: ${Math.max(...nums).toLocaleString("de-DE")}</span>`;
+            } else {
+                document.getElementById("stat-att-avg").textContent = "–";
+                document.getElementById("stat-att-range").innerHTML = `<span>Min: –</span><span>Max: –</span>`;
+            }
+
+            const beerShows = list.filter(s => s.beer !== "" && s.beer !== null && !isNaN(s.beer) && Number(s.beer) > 0);
+            document.getElementById("stat-beer-count").textContent = `${beerShows.length} Datenpunkte`;
+            if (beerShows.length) {
+                const avgBeer = beerShows.reduce((sum, s) => sum + Number(s.beer), 0) / beerShows.length;
+                const minBeer = beerShows.reduce((a, b) => Number(a.beer) < Number(b.beer) ? a : b);
+                const maxBeer = beerShows.reduce((a, b) => Number(a.beer) > Number(b.beer) ? a : b);
+                document.getElementById("stat-beer-avg").textContent = `${avgBeer.toFixed(2).replace(".", ",")} €`;
+                document.getElementById("stat-beer-min").textContent = `${Number(minBeer.beer).toFixed(2).replace(".", ",")} € (${minBeer.venue})`;
+                document.getElementById("stat-beer-max").textContent = `${Number(maxBeer.beer).toFixed(2).replace(".", ",")} € (${maxBeer.venue})`;
+                document.getElementById("kpi-beer-badge").textContent = `Günstigstes: ${Number(minBeer.beer).toFixed(2).replace(".", ",")} € in ${minBeer.city}`;
+            } else {
+                document.getElementById("stat-beer-avg").textContent = "–";
+                document.getElementById("stat-beer-min").textContent = "–";
+                document.getElementById("stat-beer-max").textContent = "–";
+                document.getElementById("kpi-beer-badge").textContent = "Keine Daten";
+            }
+
+            renderBarList("rank-promotions", countFrequency(list.map(s => s.promotion)), "from-amber-500 to-red-500");
+            renderBarList("rank-venues", countFrequency(list.map(s => `${s.venue} (${s.city})`)), "from-blue-500 to-cyan-400");
+            const allWrestlers = [];
+            list.forEach(s => (s.wrestlers || []).forEach(w => { if (w.trim()) allWrestlers.push(w.trim()); }));
+            renderBarList("rank-wrestlers", countFrequency(allWrestlers), "from-emerald-500 to-teal-400", 8);
+            const allMT = [];
+            list.forEach(s => (s.matchTypes || []).forEach(mt => { if (mt.trim()) allMT.push(mt.trim()); }));
+            renderBarList("rank-matchtypes", countFrequency(allMT), "from-purple-500 to-pink-500", 8);
+        }
+
+        function countFrequency(arr) {
+            const map = {};
+            arr.forEach(item => { if (item) map[item] = (map[item] || 0) + 1; });
+            return Object.entries(map).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        }
+
+        function renderBarList(elId, entries, gradientClass, limit = 6) {
+            const container = document.getElementById(elId);
+            if (!entries.length) {
+                container.innerHTML = `<p class="text-xs text-slate-500 italic">Noch keine Daten vorhanden.</p>`;
+                return;
+            }
+            const top = entries.slice(0, limit);
+            const max = top[0][1];
+            container.innerHTML = top.map(([label, count]) => {
+                const pct = Math.max(8, Math.round((count / max) * 100));
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-200 truncate pr-2">${escapeHtml(label)}</span>
+                            <span class="font-bold text-slate-400 shrink-0">${count}×</span>
+                        </div>
+                        <div class="h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r ${gradientClass}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        window.renderShows = function() {
+            const query = (document.getElementById("search-input").value || "").toLowerCase().trim();
+            const promoFilter = document.getElementById("filter-promotion").value;
+            const filtered = getFilteredShowsByYear()
+                .filter(s => promoFilter === "all" || s.promotion === promoFilter)
+                .filter(s => {
+                    if (!query) return true;
+                    return [s.name, s.promotion, s.venue, s.city, s.country, s.motn, s.notes, ...(s.wrestlers || []), ...(s.matchTypes || [])]
+                        .join(" ").toLowerCase().includes(query);
+                })
+                .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+            document.getElementById("shows-count-label").textContent = `${filtered.length} ${filtered.length === 1 ? "Show" : "Shows"} gefunden`;
+            const container = document.getElementById("shows-list");
+            if (!filtered.length) {
+                container.innerHTML = `<div class="bg-brand-card border border-slate-800 rounded-2xl p-8 text-center"><p class="text-sm font-semibold text-slate-300">Keine Shows gefunden</p></div>`;
+                return;
+            }
+            container.innerHTML = filtered.map(s => {
+                const stars = "★".repeat(Number(s.rating) || 0) + "☆".repeat(5 - (Number(s.rating) || 0));
+                const beerText = (s.beer !== "" && s.beer !== null && Number(s.beer) > 0) ? `🍺 ${Number(s.beer).toFixed(2).replace(".", ",")} €` : "";
+                const kmText = Number(s.km) > 0 ? `🚗 ${Number(s.km)} km` : "";
+                return `
+                    <div onclick="openDetailModal('${escapeAttr(s.id)}')" class="bg-brand-card hover:bg-brand-surface border border-slate-800/90 hover:border-slate-700 rounded-2xl p-4 cursor-pointer transition active:scale-[0.99]">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/20">${escapeHtml(s.promotion)}</span>
+                                <span class="text-xs font-medium text-slate-400">${formatDate(s.date)}</span>
+                            </div>
+                            <span class="text-amber-400 text-xs tracking-tight shrink-0">${stars}</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mt-2 leading-snug">${escapeHtml(s.name)}</h3>
+                        <p class="text-xs text-slate-400 mt-1">📍 ${escapeHtml(s.venue)}, ${escapeHtml(s.city)} (${escapeHtml(s.country)})</p>
+                        <div class="mt-3 pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-300">
+                            ${kmText ? `<span>${kmText}</span>` : ""}
+                            ${beerText ? `<span>${beerText}</span>` : ""}
+                            ${Number(s.ticket) > 0 ? `<span>🎟️ ${Number(s.ticket).toFixed(2).replace(".", ",")} €</span>` : ""}
+                            ${Number(s.attendance) > 0 ? `<span>👥 ~${Number(s.attendance)}</span>` : ""}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        };
+
+        window.saveShow = async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById("edit-id").value;
+            const showObj = {
+                id: editId || crypto.randomUUID(),
+                date: document.getElementById("f-date").value,
+                promotion: document.getElementById("f-promotion").value,
+                name: document.getElementById("f-name").value.trim(),
+                venue: document.getElementById("f-venue").value.trim(),
+                city: document.getElementById("f-city").value.trim(),
+                country: document.getElementById("f-country").value.trim(),
+                km: document.getElementById("f-km").value ? Number(document.getElementById("f-km").value) : 0,
+                ticket: document.getElementById("f-ticket").value ? Number(document.getElementById("f-ticket").value) : 0,
+                beer: document.getElementById("f-beer").value ? Number(document.getElementById("f-beer").value) : "",
+                attendance: document.getElementById("f-attendance").value ? Number(document.getElementById("f-attendance").value) : "",
+                companions: document.getElementById("f-companions").value.trim(),
+                rating: Number(document.getElementById("f-rating").value) || 4,
+                motn: document.getElementById("f-motn").value.trim(),
+                matchTypes: Array.from(selectedMatchTypes),
+                wrestlers: document.getElementById("f-wrestlers").value.split(",").map(w => w.trim()).filter(Boolean),
+                notes: document.getElementById("f-notes").value.trim()
+            };
+
+            if (editId) {
+                const idx = shows.findIndex(s => s.id === editId);
+                if (idx !== -1) shows[idx] = showObj;
+            } else {
+                shows.push(showObj);
+            }
+            pendingQueue.upserts = pendingQueue.upserts.filter(x => x.id !== showObj.id);
+            pendingQueue.upserts.push(showObj);
+            saveCache();
+            renderAll();
+            resetForm();
+            switchTab("shows");
+            await flushQueueAndPull();
+            showToast(editId ? "Show aktualisiert!" : "Show gespeichert!");
+        };
+
+        window.editShow = function(id) {
+            const s = shows.find(x => x.id === id);
+            if (!s) return;
+            closeDetailModal();
+            document.getElementById("edit-id").value = s.id;
+            document.getElementById("form-title").textContent = "Show bearbeiten";
+            document.getElementById("submit-btn-text").textContent = "Änderungen speichern";
+            document.getElementById("btn-cancel-edit").classList.remove("hidden");
+            document.getElementById("f-date").value = s.date || "";
+            if (!promotions.includes(s.promotion)) { promotions.push(s.promotion); populatePromotionDropdowns(); }
+            document.getElementById("f-promotion").value = s.promotion;
+            document.getElementById("f-name").value = s.name || "";
+            document.getElementById("f-venue").value = s.venue || "";
+            document.getElementById("f-city").value = s.city || "";
+            document.getElementById("f-country").value = s.country || "Deutschland";
+            document.getElementById("f-km").value = s.km || "";
+            document.getElementById("f-ticket").value = s.ticket || "";
+            document.getElementById("f-beer").value = s.beer !== "" ? s.beer : "";
+            document.getElementById("f-attendance").value = s.attendance !== "" ? s.attendance : "";
+            document.getElementById("f-companions").value = s.companions || "";
+            renderStarPicker(Number(s.rating) || 4);
+            document.getElementById("f-motn").value = s.motn || "";
+            selectedMatchTypes = new Set(s.matchTypes || []);
+            renderMatchTypeChips();
+            document.getElementById("f-wrestlers").value = (s.wrestlers || []).join(", ");
+            document.getElementById("f-notes").value = s.notes || "";
+            switchTab("add");
+        };
+
+        window.resetForm = function() {
+            document.getElementById("show-form").reset();
+            document.getElementById("edit-id").value = "";
+            document.getElementById("form-title").textContent = "Neue Show eintragen";
+            document.getElementById("submit-btn-text").textContent = "Show speichern";
+            document.getElementById("btn-cancel-edit").classList.add("hidden");
+            document.getElementById("f-date").value = new Date().toISOString().split("T")[0];
+            document.getElementById("f-country").value = "Deutschland";
+            selectedMatchTypes.clear();
+            renderStarPicker(4);
+            renderMatchTypeChips();
+        };
+
+        async function deleteShow(id) {
+            shows = shows.filter(s => s.id !== id);
+            pendingQueue.upserts = pendingQueue.upserts.filter(x => x.id !== id);
+            if (!pendingQueue.deletes.includes(id)) pendingQueue.deletes.push(id);
+            saveCache();
+            closeDetailModal();
+            renderAll();
+            await flushQueueAndPull();
+            showToast("Show gelöscht");
+        }
+
+        window.openDetailModal = function(id) {
+            const s = shows.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById("detail-promo").textContent = s.promotion;
+            document.getElementById("detail-name").textContent = s.name;
+            document.getElementById("detail-date").textContent = `${formatDate(s.date)} • ${s.venue}, ${s.city} (${s.country})`;
+            const stars = "★".repeat(Number(s.rating) || 0) + "☆".repeat(5 - (Number(s.rating) || 0));
+            document.getElementById("detail-content").innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400 uppercase font-semibold">Rating</p><p class="text-sm font-bold text-amber-400 mt-0.5">${stars}</p></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400 uppercase font-semibold">Distanz</p><p class="text-sm font-bold text-white mt-0.5">${s.km || 0} km</p></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400 uppercase font-semibold">Ticket</p><p class="text-sm font-bold text-white mt-0.5">${s.ticket ? Number(s.ticket).toFixed(2).replace(".", ",") + " €" : "–"}</p></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-center"><p class="text-[10px] text-slate-400 uppercase font-semibold">Bier</p><p class="text-sm font-bold text-amber-400 mt-0.5">${s.beer ? Number(s.beer).toFixed(2).replace(".", ",") + " €" : "–"}</p></div>
+                </div>
+                ${s.attendance ? `<p class="text-xs text-slate-300"><strong class="text-slate-400">Gesch. Zuschauer:</strong> ~${Number(s.attendance).toLocaleString("de-DE")}</p>` : ""}
+                ${s.companions ? `<p class="text-xs text-slate-300"><strong class="text-slate-400">Mitfahrer:</strong> ${escapeHtml(s.companions)}</p>` : ""}
+                ${s.motn ? `<div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3"><p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Match of the Night</p><p class="text-sm font-semibold text-white mt-0.5">${escapeHtml(s.motn)}</p></div>` : ""}
+                ${(s.wrestlers && s.wrestlers.length) ? `<div><p class="text-[11px] font-semibold text-slate-400 mb-1.5">Gesehene Wrestler</p><div class="flex flex-wrap gap-1.5">${s.wrestlers.map(w => `<span class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${escapeHtml(w)}</span>`).join("")}</div></div>` : ""}
+                ${s.notes ? `<div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Notizen</p><p class="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(s.notes)}</p></div>` : ""}
+            `;
+            document.getElementById("detail-edit-btn").onclick = () => editShow(s.id);
+            document.getElementById("detail-delete-btn").onclick = () => openConfirmModal("Show löschen?", `„${s.name}“ wirklich dauerhaft entfernen?`, () => deleteShow(s.id));
+            document.getElementById("detail-modal").classList.remove("hidden");
+        };
+
+        window.closeDetailModal = function() { document.getElementById("detail-modal").classList.add("hidden"); };
+        function openConfirmModal(title, text, onConfirm) {
+            document.getElementById("confirm-title").textContent = title;
+            document.getElementById("confirm-text").textContent = text;
+            confirmCallback = onConfirm;
+            document.getElementById("confirm-modal").classList.remove("hidden");
+        }
+        window.closeConfirmModal = function() { document.getElementById("confirm-modal").classList.add("hidden"); confirmCallback = null; };
+        document.getElementById("confirm-yes-btn").addEventListener("click", () => { if (confirmCallback) confirmCallback(); closeConfirmModal(); });
+
+        function renderBackupInfo() {
+            document.getElementById("backup-info-shows").textContent = `${shows.length} Shows gespeichert`;
+            document.getElementById("backup-info-promos").textContent = `${promotions.length} Promotions`;
+            const qCount = pendingQueue.upserts.length + pendingQueue.deletes.length;
+            document.getElementById("backup-info-queue").textContent = `${qCount} ausstehend`;
+        }
+
+        window.exportJSON = function() {
+            const payload = { app: "Wrestling Hopper", exportedAt: new Date().toISOString(), shows, promotions, matchTypes: matchTypesList };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            downloadBlob(blob, `wrestling-hopper-backup-${new Date().toISOString().slice(0, 10)}.json`);
+            showToast("JSON-Backup heruntergeladen!");
+        };
+
+        window.importJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.shows)) { showToast("Ungültige Backup-Datei."); return; }
+                    const imported = data.shows.map(s => ({
+                        id: s.id || crypto.randomUUID(),
+                        date: s.date || "",
+                        promotion: s.promotion || "",
+                        name: s.name || s.show_name || "Show",
+                        venue: s.venue || s.halle || "",
+                        city: s.city || s.stadt || "",
+                        country: s.country || s.land || "Deutschland",
+                        km: s.km ?? s.kilometer ?? 0,
+                        ticket: s.ticket ?? s.ticketpreis ?? 0,
+                        beer: s.beer ?? s.bierpreis ?? "",
+                        attendance: s.attendance ?? s.zuschauer_schaetzung ?? "",
+                        companions: (s.companions || s.mitfahrer || "").replace(/,\s*$/, ""),
+                        rating: s.rating ?? s.bewertung ?? 4,
+                        motn: s.motn ?? s.highlight_match ?? "",
+                        matchTypes: Array.isArray(s.matchTypes) ? s.matchTypes : [],
+                        wrestlers: Array.isArray(s.wrestlers) ? s.wrestlers : (Array.isArray(s.wrestler) ? s.wrestler : []),
+                        notes: s.notes ?? s.notizen ?? ""
+                    }));
+                    shows = imported;
+                    if (Array.isArray(data.promotions)) promotions = data.promotions;
+                    if (Array.isArray(data.matchTypes)) matchTypesList = data.matchTypes;
+                    pendingQueue.upserts = [...imported];
+                    saveCache();
+                    renderAll();
+                    await flushQueueAndPull();
+                    showToast(`Importiert & gesynct: ${imported.length} Shows`);
+                } catch {
+                    showToast("Fehler beim Lesen der JSON-Datei.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        };
+
+        window.exportCSV = function() {
+            const headers = ["Datum", "Promotion", "Show-Name", "Halle", "Stadt", "Land", "Kilometer", "Ticketpreis", "Bierpreis", "Zuschauer", "Mitfahrer", "Rating", "Match of the Night", "Wrestler", "Notizen"];
+            const rows = shows.map(s => [
+                s.date, s.promotion, s.name, s.venue, s.city, s.country, s.km, s.ticket, s.beer, s.attendance, s.companions, s.rating, s.motn, (s.wrestlers || []).join(" | "), (s.notes || "").replace(/\r?\n/g, " ")
+            ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
+            const blob = new Blob(["\uFEFF" + [headers.join(";"), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+            downloadBlob(blob, `wrestling-hopper-${new Date().toISOString().slice(0, 10)}.csv`);
+            showToast("CSV-Export heruntergeladen!");
+        };
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function renderAll() {
+            populateYearFilter();
+            populatePromotionDropdowns();
+            renderDashboard();
+            renderShows();
+            renderBackupInfo();
+        }
+
+        function formatDate(iso) {
+            if (!iso) return "–";
+            const [y, m, d] = iso.split("-");
+            return d ? `${d}.${m}.${y}` : iso;
+        }
+        function escapeHtml(str) {
+            return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function escapeAttr(str) { return String(str ?? "").replace(/'/g, "\\'"); }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.remove("hidden");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+        }
+
+        // Init
+        loadCache();
+        document.getElementById("f-date").value = new Date().toISOString().split("T")[0];
+        renderStarPicker(4);
+        renderMatchTypeChips();
+        renderAll();
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+            currentUser = session.user;
+            document.getElementById("auth-gate").classList.add("hidden");
+            await flushQueueAndPull();
+        } else {
+            document.getElementById("auth-gate").classList.remove("hidden");
+            setSyncStatus("Login erforderlich", "warn");
+        }
+    </script>
+</body>
+</html>
